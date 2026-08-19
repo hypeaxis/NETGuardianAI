@@ -1,186 +1,118 @@
-# Roadmap triển khai — NetGuardian AI
+# Roadmap phát triển — NetGuardian AI
 
-Kế hoạch 10 tuần, chia theo 5 giai đoạn. Mỗi tuần có mục tiêu cụ thể và tiêu chí hoàn thành (Definition of Done) để dễ theo dõi tiến độ.
+Đây là lộ trình phát triển dự án cá nhân, được tổ chức theo **giai đoạn/milestone** thay vì deadline cố định — vì mục tiêu là xây dựng một hệ thống chất lượng production-ready để đưa vào portfolio, không phải hoàn thành đúng hạn nộp bài. Mỗi milestone có tiêu chí hoàn thành rõ ràng để dễ theo dõi tiến độ và viết changelog.
 
-## Tổng quan các giai đoạn
-
-| Giai đoạn | Tuần | Nội dung chính |
-|---|---|---|
-| 1. Nền tảng & dữ liệu | 1-2 | Setup môi trường, khám phá & tiền xử lý dataset |
-| 2. Mô hình AI | 3-4 | Huấn luyện, đánh giá, đóng gói mô hình |
-| 3. Backend | 5-6 | API, database, model serving, tích hợp |
-| 4. Frontend | 7-8 | Dashboard, realtime, UI/UX |
-| 5. Hoàn thiện | 9-10 | Kiểm thử, tối ưu, tài liệu, demo |
+Trạng thái: `✅ Hoàn thành` · `🔄 Đang làm` · `📋 Dự kiến`
 
 ---
 
 ## Giai đoạn 1: Nền tảng & dữ liệu
 
-### Tuần 1 — Setup môi trường & khám phá dữ liệu
+### Milestone 1.1 — Thiết lập môi trường & khám phá dữ liệu `✅ Hoàn thành`
 
-**Mục tiêu:**
-- Khởi tạo repository, cấu trúc thư mục theo README
-- Cài đặt Docker Desktop for Windows (bật WSL2 backend) và chạy thử Docker Compose cho PostgreSQL + MongoDB
-- Tải dataset NF-UQ-NIDS-v2 từ Kaggle
-- Phân tích khám phá dữ liệu (EDA): shape, kiểu dữ liệu, phân bố nhãn, tỷ lệ mất cân bằng giữa các lớp
+- Khởi tạo repository với cấu trúc thư mục chuẩn, cấu hình Docker Compose (PostgreSQL + MongoDB)
+- Tải dataset NF-UQ-NIDS-v2, thực hiện EDA: phân bố nhãn, tỷ lệ mất cân bằng, tương quan đặc trưng
+- **Kết quả bàn giao**: notebook EDA (`ml/notebooks/01_eda.ipynb`), ghi chú đặc điểm dataset (`docs/dataset_characteristics.md`)
 
-> Môi trường phát triển: Windows 10 và Windows 11. Nếu làm việc trên cả hai máy, đảm bảo cùng version Node.js/Python (dùng file `.nvmrc`/`requirements.txt` để đồng bộ) và luôn commit file `.env.example` (không commit `.env` thật) để máy nào cũng cấu hình được nhanh.
+> Đã hoàn thành bằng dữ liệu thực có sẵn trong repo: `data/NF-UQ-NIDS-v2.csv`, kèm cấu hình Docker và environment ML ở `docker-compose.yml` và `ml/requirements.txt`.
 
-**Deliverable:**
-- Repo khởi tạo với cấu trúc thư mục hoàn chỉnh
-- Notebook EDA (`ml/notebooks/01_eda.ipynb`) với biểu đồ phân bố nhãn, ma trận tương quan đặc trưng
-- Ghi chú về đặc điểm dataset (tỷ lệ benign/attack theo từng dataset con)
+### Milestone 1.2 — Tiền xử lý & chuẩn bị dữ liệu huấn luyện `📋`
 
-### Tuần 2 — Tiền xử lý & chuẩn bị dữ liệu huấn luyện
-
-**Mục tiêu:**
-- Lấy mẫu phân tầng (stratified sampling) ~500K-1M bản ghi từ 76 triệu bản ghi gốc
-- Xử lý dữ liệu thiếu, encode biến phân loại (protocol, port category)
-- Chuẩn hoá đặc trưng số (StandardScaler/MinMaxScaler)
-- Xử lý mất cân bằng lớp: class weighting hoặc SMOTE cho các lớp tấn công hiếm
-- Chia tập train/validation/test (ví dụ 70/15/15), đảm bảo giữ tỷ lệ nhãn
-
-**Deliverable:**
-- Script `ml/preprocess.py` tái sử dụng được
-- Bộ dữ liệu đã xử lý lưu tại `ml/data/processed/`
-- Báo cáo ngắn về chiến lược xử lý mất cân bằng đã chọn
+- Lấy mẫu phân tầng ~500K-1M bản ghi, xử lý dữ liệu thiếu, encode biến phân loại, chuẩn hoá đặc trưng số
+- Áp dụng kỹ thuật xử lý mất cân bằng (class weighting/SMOTE) cho các lớp tấn công hiếm
+- **Kết quả bàn giao**: pipeline tiền xử lý tái sử dụng được (`ml/preprocess.py`), dữ liệu đã xử lý
 
 ---
 
 ## Giai đoạn 2: Mô hình AI
 
-### Tuần 3 — Huấn luyện mô hình baseline
+### Milestone 2.1 — Mô hình phân loại baseline `📋`
 
-**Mục tiêu:**
-- Huấn luyện Random Forest và XGBoost cho bài toán phân loại đa lớp (20 loại tấn công + benign)
-- Đánh giá bằng accuracy, precision/recall/F1 theo từng lớp (đặc biệt chú ý lớp hiếm), confusion matrix
-- Phân tích feature importance để hiểu đặc trưng nào quan trọng nhất
+- Huấn luyện Random Forest và XGBoost cho phân loại đa lớp (20 loại tấn công + benign)
+- Đánh giá bằng F1-score theo từng lớp, confusion matrix, phân tích feature importance
+- **Kết quả bàn giao**: bảng so sánh hiệu năng, biểu đồ feature importance
 
-**Deliverable:**
-- Notebook `ml/notebooks/02_baseline_models.ipynb`
-- Bảng so sánh hiệu năng Random Forest vs XGBoost
-- Biểu đồ feature importance
+### Milestone 2.2 — Phát hiện bất thường & mô hình two-stage `📋`
 
-### Tuần 4 — Mô hình phát hiện bất thường (Autoencoder) & tinh chỉnh
+- Xây dựng Autoencoder (PyTorch) huấn luyện trên traffic bình thường, phát hiện zero-day qua reconstruction error
+- So sánh hiệu năng kết hợp Autoencoder + XGBoost (two-stage) với mô hình đơn lẻ
+- Tinh chỉnh hyperparameter, export mô hình cuối cùng
+- **Kết quả bàn giao**: mô hình đã huấn luyện, báo cáo so sánh trong `docs/evaluation.md`
 
-**Mục tiêu:**
-- Xây dựng Autoencoder bằng PyTorch, huấn luyện chỉ trên traffic bình thường (benign)
-- Dùng reconstruction error để phát hiện bất thường (anomaly detection) — bổ sung khả năng phát hiện tấn công chưa từng thấy (zero-day)
-- So sánh hiệu năng kết hợp Autoencoder + XGBoost (two-stage detection) với mô hình đơn lẻ
-- Tinh chỉnh hyperparameter (GridSearch/Optuna) cho mô hình có hiệu năng tốt nhất
-- Export mô hình cuối cùng (`.pt` cho PyTorch, `.json`/`.pkl` cho XGBoost)
+### Milestone 2.3 — Explainability (SHAP) `📋`
 
-**Deliverable:**
-- Notebook `ml/notebooks/03_autoencoder.ipynb`
-- Mô hình đã huấn luyện lưu tại `ml/models/`
-- Báo cáo so sánh: mô hình đơn lẻ vs kết hợp two-stage
+- Tích hợp SHAP để giải thích từng cảnh báo: đặc trưng nào (port, byte rate, TCP flags...) khiến flow bị đánh dấu nghi vấn
+- **Kết quả bàn giao**: hàm sinh SHAP explanation, ví dụ minh hoạ trong `docs/model-card.md`
 
 ---
 
 ## Giai đoạn 3: Backend
 
-### Tuần 5 — Thiết kế database & API cơ bản
+### Milestone 3.1 — Database schema & API cơ bản `📋`
 
-**Mục tiêu:**
-- Thiết kế schema PostgreSQL (bảng: `alerts`, `rules`, `users`, `network_devices`)
-- Thiết kế collection MongoDB (chuỗi thời gian: `raw_flows`, `feature_logs`)
-- Xây dựng Express API cơ bản: CRUD cho alerts, endpoint nhận flow record
-- Viết migration script cho PostgreSQL
+- Thiết kế schema PostgreSQL (`alerts`, `rules`, `users`, `network_devices`) và collection MongoDB (`raw_flows`, `feature_logs`)
+- Xây dựng Express API: nhận flow record, CRUD cho alerts
+- **Kết quả bàn giao**: schema hoàn chỉnh, API endpoints cơ bản, tài liệu tại `docs/api-reference.md`
 
-**Deliverable:**
-- Schema SQL hoàn chỉnh (`backend/src/models/`)
-- API endpoint: `POST /api/flows`, `GET /api/alerts`, `GET /api/alerts/:id`
-- Postman collection hoặc file `.http` để test API
+### Milestone 3.2 — Model serving & Alert Engine `📋`
 
-### Tuần 6 — Model serving & Alert Engine
-
-**Mục tiêu:**
-- Xây dựng model server (FastAPI/Flask) load mô hình PyTorch + XGBoost, expose endpoint `/predict`
-- Tích hợp Express gọi model server khi nhận flow mới
-- Xây dựng Alert Engine: gán mức độ nghiêm trọng, khử trùng lặp cảnh báo trong khoảng thời gian ngắn
-- Viết script replay dataset theo timestamp để mô phỏng traffic thời gian thực (thay thế network tap thật)
-- Cấu hình WebSocket server để đẩy cảnh báo
-
-**Deliverable:**
-- Model server hoạt động độc lập, có thể test qua `curl`/Postman
-- Pipeline hoàn chỉnh: flow record → model server → alert engine → lưu DB → WebSocket
-- Script replay dataset (`backend/scripts/replay_dataset.js`)
+- Xây dựng model server (FastAPI) load mô hình, expose endpoint `/predict`
+- Alert Engine: gán mức độ nghiêm trọng, khử trùng lặp cảnh báo
+- Script replay dataset theo timestamp để mô phỏng traffic thời gian thực
+- Cấu hình WebSocket server đẩy cảnh báo
+- **Kết quả bàn giao**: pipeline hoàn chỉnh flow → predict → alert → DB → WebSocket
 
 ---
 
 ## Giai đoạn 4: Frontend
 
-### Tuần 7 — Dashboard cơ bản
+### Milestone 4.1 — Dashboard cơ bản `📋`
 
-**Mục tiêu:**
-- Khởi tạo Next.js project với Tailwind CSS
-- Xây dựng layout chính: sidebar, header, khu vực nội dung
-- Trang danh sách cảnh báo (bảng, lọc theo mức độ nghiêm trọng/loại tấn công)
-- Kết nối API lấy dữ liệu cảnh báo (SSR hoặc client-side fetch)
+- Next.js + Tailwind CSS, layout chính, trang danh sách cảnh báo có lọc/tìm kiếm
+- **Kết quả bàn giao**: trang `/alerts` hoạt động, kết nối API thật
 
-**Deliverable:**
-- Trang `/alerts` hiển thị danh sách cảnh báo từ API
-- Component tái sử dụng: `AlertTable`, `SeverityBadge`, `FilterBar`
+### Milestone 4.2 — Realtime & trực quan hoá `📋`
 
-### Tuần 8 — Realtime & trực quan hoá
-
-**Mục tiêu:**
-- Tích hợp WebSocket client, cập nhật cảnh báo mới theo thời gian thực không cần reload
-- Xây dựng biểu đồ: số lượng cảnh báo theo thời gian, phân bố loại tấn công (dùng recharts/chart.js)
-- Xây dựng bản đồ nhiệt/danh sách IP nguồn có nhiều cảnh báo nhất
+- Tích hợp WebSocket client, biểu đồ xu hướng tấn công, bản đồ nhiệt IP nguồn
+- Hiển thị SHAP explanation cho từng cảnh báo trên UI
 - Responsive cho mobile/tablet
-
-**Deliverable:**
-- Dashboard cập nhật realtime khi có cảnh báo mới (demo bằng cách chạy script replay)
-- Trang `/dashboard` với ít nhất 3 loại biểu đồ trực quan
+- **Kết quả bàn giao**: dashboard cập nhật realtime, ít nhất 3 loại biểu đồ trực quan, GIF demo cho README
 
 ---
 
-## Giai đoạn 5: Hoàn thiện
+## Giai đoạn 5: Production-readiness
 
-### Tuần 9 — Kiểm thử & tối ưu
+### Milestone 5.1 — Kiểm thử & benchmark `📋`
 
-**Mục tiêu:**
-- Viết unit test cho các hàm xử lý quan trọng (backend) và component chính (frontend)
-- Kiểm thử end-to-end: từ replay dữ liệu đến hiển thị cảnh báo trên dashboard
-- Đo hiệu năng: độ trễ từ lúc nhận flow đến lúc cảnh báo hiển thị trên dashboard
-- Tối ưu truy vấn database (index cho các trường thường query)
-- Xử lý edge case: dữ liệu thiếu, model server timeout, kết nối WebSocket bị ngắt
+- Unit test cho backend/frontend, test end-to-end
+- Benchmark độ trễ end-to-end (flow → cảnh báo hiển thị), tối ưu truy vấn database
+- **Kết quả bàn giao**: bộ test cơ bản, báo cáo benchmark trong `docs/evaluation.md`
 
-**Deliverable:**
-- Bộ test cơ bản chạy được (`npm test`)
-- Báo cáo độ trễ hệ thống (latency benchmark)
-- Danh sách bug đã fix
+### Milestone 5.2 — CI/CD & deploy `📋`
 
-### Tuần 10 — Tài liệu & demo
+- GitHub Actions: lint, test tự động khi push/PR
+- Deploy frontend (Vercel), backend (Railway/Render), model server (Render/Fly.io)
+- **Kết quả bàn giao**: pipeline CI/CD hoạt động, link demo trực tuyến trong README
 
-**Mục tiêu:**
-- Hoàn thiện README, tài liệu API (Swagger/OpenAPI hoặc markdown)
-- Viết báo cáo đồ án: mô tả bài toán, kiến trúc, kết quả mô hình, hạn chế và hướng phát triển
-- Chuẩn bị kịch bản demo: replay một đoạn dữ liệu có tấn công thật để minh hoạ hệ thống phát hiện đúng
-- Quay video demo ngắn (backup nếu demo trực tiếp gặp sự cố)
-- Deploy thử (Vercel cho frontend, Railway/Render cho backend, nếu có thời gian)
+### Milestone 5.3 — Tài liệu & trình bày `📋`
 
-**Deliverable:**
-- README.md và tài liệu API hoàn chỉnh
-- Báo cáo đồ án (PDF/Word)
-- Video demo 3-5 phút
-- (Tuỳ chọn) Link deploy trực tuyến
+- Hoàn thiện toàn bộ file trong `docs/`, quay video demo 2-3 phút
+- Viết bài case study/blog post mô tả quá trình xây dựng — dùng để chia sẻ trên LinkedIn/portfolio site
+- **Kết quả bàn giao**: docs đầy đủ, video demo, bài viết case study
 
 ---
 
-## Ghi chú quản lý rủi ro
+## Định hướng phát triển tương lai (sau MVP)
 
-| Rủi ro | Phương án dự phòng |
-|---|---|
-| Dataset quá lớn, máy cá nhân không xử lý nổi | Dùng Kaggle Notebook/Google Colab (GPU miễn phí) cho giai đoạn huấn luyện |
-| Mô hình Autoencoder khó hội tụ | Ưu tiên hoàn thiện XGBoost/Random Forest trước (đủ để demo), Autoencoder là phần nâng cao có thể lược bớt nếu thiếu thời gian |
-| Không có network tap thật để lấy traffic real-time | Dùng script replay dataset theo timestamp — vẫn thể hiện đúng luồng "thời gian thực" của kiến trúc |
-| WebSocket phức tạp khi mới làm quen | Có thể thay bằng polling (fetch định kỳ mỗi 5-10s) như phương án tối thiểu, nâng cấp lên WebSocket nếu còn thời gian |
+Phần này thể hiện tư duy sản phẩm dài hạn — nên giữ lại trong CV/portfolio dù chưa triển khai, để cho thấy bạn hiểu hệ thống có thể mở rộng theo hướng nào:
 
-## Tiêu chí đánh giá thành công tổng thể
+- **Streaming thật**: thay thế script replay dataset bằng pipeline Kafka/Redis Streams để xử lý luồng NetFlow thật từ router
+- **Mô hình nâng cao**: thử nghiệm kiến trúc Transformer hoặc Graph Neural Network cho dữ liệu chuỗi thời gian mạng, so sánh với baseline XGBoost
+- **Federated learning**: huấn luyện phân tán trên nhiều mạng khác nhau mà không cần chia sẻ dữ liệu thô (hướng nghiên cứu XAI FL-IDS)
+- **Tích hợp SIEM**: xuất cảnh báo theo chuẩn STIX/TAXII để tích hợp với các công cụ SOC khác
+- **Mobile app**: ứng dụng nhận thông báo đẩy khi có cảnh báo mức độ nghiêm trọng cao
+- **Đa ngôn ngữ cho dashboard**: hỗ trợ tiếng Anh để dự án dễ tiếp cận nhà tuyển dụng quốc tế hơn
 
-- Mô hình đạt F1-score hợp lý (>0.85) trên tập test, đặc biệt với các lớp tấn công phổ biến
-- Pipeline end-to-end hoạt động ổn định: replay dữ liệu → phát hiện → lưu trữ → hiển thị realtime
-- Dashboard trực quan, dễ hiểu, thể hiện rõ được insight (loại tấn công nào phổ biến nhất, xu hướng theo thời gian)
-- Giải thích được *tại sao* một flow bị coi là tấn công dựa trên kiến thức mạng (không chỉ chạy model như hộp đen)
+## Nhật ký thay đổi
+
+Các thay đổi cụ thể theo từng phiên bản được ghi tại [`CHANGELOG.md`](../CHANGELOG.md) ở thư mục gốc.

@@ -1,0 +1,85 @@
+# Python cache and tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter temporary files and generated outputs
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+
+# Local data and large dataset files
+# Keep the data directory structure with a placeholder when needed.
+data/*.csv
+data/*.parquet
+data/*.feather
+data/*.zip
+data/*.gz
+data/raw/
+data/processed/
+!data/.gitkeep
+
+# Generated EDA outputs
+ml/notebooks/outputs/
+ml/outputs/
+outputs/
+reports/figures/
+*.png
+*.jpg
+*.jpeg
+*.svg
+
+# Trained models and experiment artifacts
+models/
+artifacts/
+checkpoints/
+*.pkl
+*.pickle
+*.joblib
+*.onnx
+*.pt
+*.pth
+*.h5
+*.keras
+
+# Logs and local runtime files
+*.log
+logs/
+
+# Node.js / frontend dependencies (for future services)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.next/
+out/
+dist/
+build/
+
+# Docker local state
+.docker/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
